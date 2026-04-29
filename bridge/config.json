@@ -1,0 +1,13 @@
+{
+  "acc": {
+    "host": "127.0.0.1",
+    "port": 9000,
+    "displayName": "Pod1um",
+    "connectionPassword": "",
+    "commandPassword": "",
+    "updateIntervalMs": 100
+  },
+  "ws": {
+    "port": 8765
+  }
+}

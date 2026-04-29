@@ -1,0 +1,14 @@
+{
+  "name": "podium-acc-bridge",
+  "version": "1.0.0",
+  "description": "Bridge between ACC Broadcasting API and Pod1um app",
+  "main": "src/index.js",
+  "bin": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "build": "npx pkg . --targets node18-win-x64 --output dist/Pod1umBridge.exe"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}
