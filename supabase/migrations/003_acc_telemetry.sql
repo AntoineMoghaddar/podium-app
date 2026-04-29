@@ -15,7 +15,7 @@ alter table public.sessions
 -- ═══════════════════════════════════════════
 create table if not exists public.laps (
   id                uuid primary key default gen_random_uuid(),
-  session_id        uuid not null references public.sessions(id) on delete cascade,
+  session_id        text not null references public.sessions(id) on delete cascade,
   lap_number        int not null,
   lap_time_ms       int,
   sector1_ms        int,
@@ -55,7 +55,7 @@ create index if not exists idx_telemetry_samples_lap
 -- ═══════════════════════════════════════════
 create table if not exists public.coaching_messages (
   id          uuid primary key default gen_random_uuid(),
-  session_id  uuid not null references public.sessions(id) on delete cascade,
+  session_id  text not null references public.sessions(id) on delete cascade,
   lap_number  int,
   message     text not null,
   category    text not null default 'general',

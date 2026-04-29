@@ -128,8 +128,11 @@ class LiveRaceNotifier extends StateNotifier<LiveRaceState> {
       case AccLapCompleted():
         break;
       case AccConnectionStatus():
-        if (!event.connected) {
+        if (event.connected) {
+          ref.read(activeSimSourceProvider.notifier).state = event.source;
+        } else {
           state = state.copyWith(isActive: false);
+          ref.read(activeSimSourceProvider.notifier).state = null;
         }
       case AccBroadcastingEvent():
         break;

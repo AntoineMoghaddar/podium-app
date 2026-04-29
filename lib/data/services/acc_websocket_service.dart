@@ -10,7 +10,8 @@ enum AccConnectionState { disconnected, connecting, connected, error }
 
 sealed class AccEvent {
   final int timestamp;
-  const AccEvent({required this.timestamp});
+  final String source; // 'acc' or 'lmu'
+  const AccEvent({required this.timestamp, this.source = 'acc'});
 }
 
 class AccConnectionStatus extends AccEvent {
@@ -18,7 +19,7 @@ class AccConnectionStatus extends AccEvent {
   final int? connectionId;
 
   const AccConnectionStatus({
-    required super.timestamp,
+    required super.timestamp, super.source,
     required this.connected,
     this.connectionId,
   });
@@ -30,7 +31,7 @@ class AccTrackData extends AccEvent {
   final int sectorCount;
 
   const AccTrackData({
-    required super.timestamp,
+    required super.timestamp, super.source,
     required this.trackName,
     required this.trackMeters,
     required this.sectorCount,
@@ -47,7 +48,7 @@ class AccSessionInfo extends AccEvent {
   final double? trackTemp;
 
   const AccSessionInfo({
-    required super.timestamp,
+    required super.timestamp, super.source,
     required this.sessionType,
     required this.phase,
     this.sessionTimeMs,
@@ -75,7 +76,7 @@ class AccRealtimeCarUpdate extends AccEvent {
   final String carLocation;
 
   const AccRealtimeCarUpdate({
-    required super.timestamp,
+    required super.timestamp, super.source,
     required this.carIndex,
     required this.driverName,
     required this.position,
@@ -105,7 +106,7 @@ class AccLapCompleted extends AccEvent {
   final double? gapBehind;
 
   const AccLapCompleted({
-    required super.timestamp,
+    required super.timestamp, super.source,
     required this.carIndex,
     required this.driverName,
     required this.lapNumber,
@@ -124,7 +125,7 @@ class AccBroadcastingEvent extends AccEvent {
   final int? carIndex;
 
   const AccBroadcastingEvent({
-    required super.timestamp,
+    required super.timestamp, super.source,
     required this.eventType,
     this.message,
     this.carIndex,
@@ -220,9 +221,10 @@ class AccWebSocketService {
       final json = jsonDecode(raw as String) as Map<String, dynamic>;
       final type = json['type'] as String;
       final ts = json['timestamp'] as int? ?? DateTime.now().millisecondsSinceEpoch;
+      final source = json['source'] as String? ?? 'acc';
       final data = json['data'] as Map<String, dynamic>? ?? {};
 
-      final event = _parseEvent(type, ts, data);
+      final event = _parseEvent(type, ts, data, source);
       if (event != null) {
         _eventController.add(event);
       }
@@ -231,18 +233,18 @@ class AccWebSocketService {
     }
   }
 
-  AccEvent? _parseEvent(String type, int ts, Map<String, dynamic> d) {
+  AccEvent? _parseEvent(String type, int ts, Map<String, dynamic> d, String source) {
     switch (type) {
       case 'connection_status':
         return AccConnectionStatus(
-          timestamp: ts,
+          timestamp: ts, source: source,
           connected: d['connected'] as bool? ?? false,
           connectionId: d['connectionId'] as int?,
         );
 
       case 'track_data':
         return AccTrackData(
-          timestamp: ts,
+          timestamp: ts, source: source,
           trackName: d['trackName'] as String? ?? '',
           trackMeters: d['trackMeters'] as int? ?? 0,
           sectorCount: d['sectorCount'] as int? ?? 3,
@@ -250,7 +252,7 @@ class AccWebSocketService {
 
       case 'session_info':
         return AccSessionInfo(
-          timestamp: ts,
+          timestamp: ts, source: source,
           sessionType: d['sessionType'] as String? ?? 'Unknown',
           phase: d['phase'] as String? ?? 'None',
           sessionTimeMs: d['sessionTimeMs'] as int?,
@@ -262,7 +264,7 @@ class AccWebSocketService {
 
       case 'realtime_car_update':
         return AccRealtimeCarUpdate(
-          timestamp: ts,
+          timestamp: ts, source: source,
           carIndex: d['carIndex'] as int? ?? 0,
           driverName: d['driverName'] as String? ?? '',
           position: d['position'] as int? ?? 0,
@@ -289,7 +291,7 @@ class AccWebSocketService {
 
       case 'lap_completed':
         return AccLapCompleted(
-          timestamp: ts,
+          timestamp: ts, source: source,
           carIndex: d['carIndex'] as int? ?? 0,
           driverName: d['driverName'] as String? ?? '',
           lapNumber: d['lapNumber'] as int? ?? 0,
@@ -303,7 +305,7 @@ class AccWebSocketService {
 
       case 'broadcasting_event':
         return AccBroadcastingEvent(
-          timestamp: ts,
+          timestamp: ts, source: source,
           eventType: d['type'] as String? ?? '',
           message: d['message'] as String?,
           carIndex: d['carIndex'] as int?,

@@ -28,9 +28,13 @@ final accEventsProvider = StreamProvider<AccEvent>((ref) {
   return service.events;
 });
 
-// ─── Whether ACC is currently connected ─────────────────────────
+// ─── Whether a sim is currently connected ───────────────────────
 
 final isAccConnectedProvider = Provider<bool>((ref) {
   final state = ref.watch(accConnectionStateProvider);
   return state.valueOrNull == AccConnectionState.connected;
 });
+
+// ─── Active sim source ('acc', 'lmu', or null) ─────────────────
+
+final activeSimSourceProvider = StateProvider<String?>((ref) => null);

@@ -2,10 +2,10 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const AccClient = require('./acc-client');
+const LmuClient = require('./lmu-client');
 const WsBroadcaster = require('./ws-server');
 
 // ─── Config ─────────────────────────────────────────────────────
-// Look for config next to the exe (pkg) or in the project root
 const configPaths = [
   path.join(path.dirname(process.execPath), 'config.json'),
   path.join(__dirname, '..', 'config.json'),
@@ -18,15 +18,13 @@ for (const p of configPaths) {
   } catch (_) {}
 }
 if (!config) {
-  // Use defaults — zero config needed
   config = {
     acc: {
-      host: '127.0.0.1',
-      port: 9000,
-      displayName: 'Pod1um',
-      connectionPassword: '',
-      commandPassword: '',
-      updateIntervalMs: 100,
+      host: '127.0.0.1', port: 9000, displayName: 'Pod1um',
+      connectionPassword: '', commandPassword: '', updateIntervalMs: 100,
+    },
+    lmu: {
+      host: '127.0.0.1', port: 6397, pollIntervalMs: 100,
     },
     ws: { port: 8765 },
   };
@@ -37,90 +35,114 @@ function getLocalIP() {
   const interfaces = os.networkInterfaces();
   for (const name of Object.keys(interfaces)) {
     for (const iface of interfaces[name]) {
-      if (iface.family === 'IPv4' && !iface.internal) {
-        return iface.address;
-      }
+      if (iface.family === 'IPv4' && !iface.internal) return iface.address;
     }
   }
   return '127.0.0.1';
 }
-
 const localIP = getLocalIP();
 
 // ─── State ──────────────────────────────────────────────────────
-const carLapCounts = new Map();
+let activeSim = null; // 'acc' | 'lmu' | null
+let connectedClients = 0;
 let lastRealtimeBroadcast = 0;
 const throttleMs = config.acc.updateIntervalMs || 100;
-let connectedToACC = false;
-let connectedClients = 0;
+const carLapCounts = new Map();
 
 // ─── Initialize ─────────────────────────────────────────────────
 const acc = new AccClient(config.acc);
+const lmu = new LmuClient(config.lmu || {});
 const ws = new WsBroadcaster(config.ws.port, (count) => {
   connectedClients = count;
   printStatus();
 });
 
-// ─── Wire ACC → WebSocket ───────────────────────────────────────
-acc.on('connection_status', (data) => {
-  connectedToACC = data.connected;
-  printStatus();
-  ws.broadcast('connection_status', data);
-});
+// ─── Wire sim events → WebSocket ────────────────────────────────
 
-acc.on('track_data', (data) => {
-  ws.broadcast('track_data', data);
-});
+function wireClient(client, source) {
+  client.on('connection_status', (data) => {
+    if (data.connected) {
+      activeSim = source;
+      carLapCounts.clear();
+    } else if (activeSim === source) {
+      activeSim = null;
+    }
+    printStatus();
+    ws.broadcast('connection_status', data, source);
+  });
 
-acc.on('realtime_update', (data) => {
-  ws.broadcast('session_info', data);
-});
+  client.on('track_data', (data) => {
+    ws.broadcast('track_data', data, source);
+  });
 
-acc.on('realtime_car_update', (data) => {
-  const now = Date.now();
+  client.on('realtime_update', (data) => {
+    ws.broadcast('session_info', data, source);
+  });
 
-  const prevLaps = carLapCounts.get(data.carIndex) || 0;
-  if (data.laps > prevLaps && prevLaps > 0 && data.lastLap) {
-    ws.broadcast('lap_completed', {
-      carIndex: data.carIndex,
-      driverName: data.driverName,
-      lapNumber: data.laps,
-      laptimeMs: data.lastLap.laptimeMs,
-      splits: data.lastLap.splits,
-      isPersonalBest: false,
-      position: data.position,
-      gapAhead: data.gapAhead,
-      gapBehind: data.gapBehind,
-    });
-  }
-  carLapCounts.set(data.carIndex, data.laps);
+  client.on('realtime_car_update', (data) => {
+    const now = Date.now();
 
-  if (now - lastRealtimeBroadcast >= throttleMs) {
-    lastRealtimeBroadcast = now;
-    ws.broadcast('realtime_car_update', data);
-  }
-});
+    // ACC bridge handles lap detection here; LMU client handles it internally
+    if (source === 'acc') {
+      const prevLaps = carLapCounts.get(data.carIndex) || 0;
+      if (data.laps > prevLaps && prevLaps > 0 && data.lastLap) {
+        ws.broadcast('lap_completed', {
+          carIndex: data.carIndex,
+          driverName: data.driverName,
+          lapNumber: data.laps,
+          laptimeMs: data.lastLap.laptimeMs,
+          splits: data.lastLap.splits,
+          isPersonalBest: false,
+          position: data.position,
+          gapAhead: data.gapAhead,
+          gapBehind: data.gapBehind,
+        }, source);
+      }
+      carLapCounts.set(data.carIndex, data.laps);
+    }
 
-acc.on('entry_list_car', (data) => {
-  ws.broadcast('entry_list_car', data);
-});
+    // Throttle continuous updates
+    if (now - lastRealtimeBroadcast >= throttleMs) {
+      lastRealtimeBroadcast = now;
+      ws.broadcast('realtime_car_update', data, source);
+    }
+  });
 
-acc.on('broadcasting_event', (data) => {
-  ws.broadcast('broadcasting_event', data);
-  if (data.type === 'BestPersonalLap') {
-    ws.broadcast('best_personal_lap', { carIndex: data.carIndex });
-  }
-});
+  client.on('lap_completed', (data) => {
+    // LMU client emits this directly
+    if (source === 'lmu') {
+      ws.broadcast('lap_completed', data, source);
+    }
+  });
+
+  client.on('entry_list_car', (data) => {
+    ws.broadcast('entry_list_car', data, source);
+  });
+
+  client.on('broadcasting_event', (data) => {
+    ws.broadcast('broadcasting_event', data, source);
+  });
+}
+
+wireClient(acc, 'acc');
+wireClient(lmu, 'lmu');
 
 // ─── Pretty console output ──────────────────────────────────────
+function simLabel() {
+  if (activeSim === 'acc') return '● Assetto Corsa Competizione';
+  if (activeSim === 'lmu') return '● Le Mans Ultimate';
+  return '○ Scanning for ACC or LMU...';
+}
+
 function printStatus() {
   console.clear();
   console.log('');
   console.log('  ╔══════════════════════════════════════════════╗');
-  console.log('  ║           Pod1um ACC Bridge v1.0             ║');
+  console.log('  ║           Pod1um Bridge v2.0                 ║');
+  console.log('  ║       ACC + Le Mans Ultimate                 ║');
   console.log('  ╚══════════════════════════════════════════════╝');
   console.log('');
-  console.log(`  ACC Status:    ${connectedToACC ? '● Connected' : '○ Waiting for ACC...'}`);
+  console.log(`  Sim:           ${simLabel()}`);
   console.log(`  Phone app:     ${connectedClients > 0 ? `● ${connectedClients} device(s) connected` : '○ No devices connected'}`);
   console.log('');
   console.log('  ┌──────────────────────────────────────────────┐');
@@ -133,6 +155,9 @@ function printStatus() {
   console.log('  │  Then tap "Connect"                           │');
   console.log('  └──────────────────────────────────────────────┘');
   console.log('');
+  console.log('  Start ACC or LMU, then this bridge will');
+  console.log('  auto-detect and connect.');
+  console.log('');
   console.log('  Keep this window open while racing.');
   console.log('  Close it when you\'re done.');
   console.log('');
@@ -141,23 +166,25 @@ function printStatus() {
 // ─── Start ──────────────────────────────────────────────────────
 ws.start();
 acc.connect();
+lmu.connect();
 printStatus();
 
-// Keep the window open on error (so non-technical users can read it)
+// Keep window open on error
 process.on('uncaughtException', (err) => {
   console.error('\n  Something went wrong:', err.message);
   console.error('  Please restart the bridge.');
-  // Don't exit — keep window open
 });
 
 process.on('SIGINT', () => {
   acc.disconnect();
+  lmu.disconnect();
   ws.stop();
   process.exit(0);
 });
 
 process.on('SIGTERM', () => {
   acc.disconnect();
+  lmu.disconnect();
   ws.stop();
   process.exit(0);
 });

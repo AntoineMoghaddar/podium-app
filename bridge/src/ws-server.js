@@ -31,12 +31,13 @@ class WsBroadcaster {
     });
   }
 
-  broadcast(type, data) {
+  broadcast(type, data, source) {
     if (this.clients.size === 0) return;
 
     const message = JSON.stringify({
       type,
       timestamp: Date.now(),
+      source: source || 'unknown',
       data,
     });
 

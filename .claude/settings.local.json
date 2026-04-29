@@ -62,7 +62,10 @@
       "Read(//c/Program Files/GitHub CLI/**)",
       "Read(//c/Program Files \\(x86\\)/GitHub CLI/**)",
       "Bash(export MSYS_NO_PATHCONV=1)",
-      "Bash(export PATH=\"/c/Program Files/Git/bin:/c/Program Files/Git/cmd:/c/Windows/system32:$PATH\")"
+      "Bash(export PATH=\"/c/Program Files/Git/bin:/c/Program Files/Git/cmd:/c/Windows/system32:$PATH\")",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:mr_belowski.gitlab.io)",
+      "WebFetch(domain:community.lemansultimate.com)"
     ]
   }
 }

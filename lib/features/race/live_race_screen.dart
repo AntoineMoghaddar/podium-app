@@ -62,6 +62,7 @@ class _LiveRaceScreenState extends ConsumerState<LiveRaceScreen> {
     final isConnected = ref.watch(isAccConnectedProvider);
     final liveState = ref.watch(liveRaceStateProvider);
     final coaching = ref.watch(liveCoachingMessagesProvider);
+    final simSource = ref.watch(activeSimSourceProvider);
 
     // Determine display values based on mode
     final bool useLive = isConnected && liveState.isActive;
@@ -134,7 +135,7 @@ class _LiveRaceScreenState extends ConsumerState<LiveRaceScreen> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  liveState.sessionType.toUpperCase(),
+                                  '${simSource == 'lmu' ? 'LMU' : 'ACC'} — ${liveState.sessionType.toUpperCase()}',
                                   style: const TextStyle(fontSize: 10, color: AppColors.green),
                                 ),
                               ],

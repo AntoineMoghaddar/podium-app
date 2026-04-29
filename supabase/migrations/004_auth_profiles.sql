@@ -34,10 +34,17 @@ create policy "Users can insert own system"
   with check (auth.uid() = auth_id);
 
 -- ═══════════════════════════════════════════
--- 4. RLS on v2 tables that reference system_id
+-- 4. ENSURE sessions table has system_id column
+--    (migration 001 uses user_id, migration 002 uses system_id)
+-- ═══════════════════════════════════════════
+alter table public.sessions
+  add column if not exists system_id uuid references public.systems(id) on delete cascade;
+
+-- ═══════════════════════════════════════════
+-- 5. RLS on v2 tables that reference system_id
 -- ═══════════════════════════════════════════
 
--- Sessions (v2)
+-- Sessions
 alter table public.sessions enable row level security;
 
 drop policy if exists "Users can view own v2 sessions" on public.sessions;

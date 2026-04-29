@@ -27,18 +27,7 @@ create table if not exists public.teams (
 );
 
 -- ═══════════════════════════════════════════
--- 3. CREW SLOTS
--- ═══════════════════════════════════════════
-create table if not exists public.crew_slots (
-  id            uuid primary key default gen_random_uuid(),
-  team_id       uuid references public.teams(id) on delete cascade,
-  role          text not null,
-  candidate_id  uuid references public.crew_candidates(id),
-  hired_at      timestamptz
-);
-
--- ═══════════════════════════════════════════
--- 4. CREW CANDIDATES
+-- 3. CREW CANDIDATES
 -- ═══════════════════════════════════════════
 create table if not exists public.crew_candidates (
   id                uuid primary key default gen_random_uuid(),
@@ -54,6 +43,17 @@ create table if not exists public.crew_candidates (
   sessions_supported int not null default 0,
   strengths         text[] default '{}',
   badge             text not null default ''
+);
+
+-- ═══════════════════════════════════════════
+-- 4. CREW SLOTS
+-- ═══════════════════════════════════════════
+create table if not exists public.crew_slots (
+  id            uuid primary key default gen_random_uuid(),
+  team_id       uuid references public.teams(id) on delete cascade,
+  role          text not null,
+  candidate_id  uuid references public.crew_candidates(id),
+  hired_at      timestamptz
 );
 
 -- ═══════════════════════════════════════════
@@ -109,7 +109,7 @@ create table if not exists public.sessions (
 -- ═══════════════════════════════════════════
 create table if not exists public.telemetry_summaries (
   id          uuid primary key default gen_random_uuid(),
-  session_id  uuid references public.sessions(id) on delete cascade,
+  session_id  text references public.sessions(id) on delete cascade,
   lap_count   int not null default 0,
   best_lap    double precision,
   avg_speed   double precision,
