@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="56e56ca0-e506-481f-b654-2fd8416f2b8d" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.claude/settings.local.json" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/settings.local.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.flutter-plugins-dependencies" beforeDir="false" afterPath="$PROJECT_DIR$/.flutter-plugins-dependencies" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bridge/config.json" beforeDir="false" afterPath="$PROJECT_DIR$/bridge/config.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bridge/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/bridge/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bridge/src/index.js" beforeDir="false" afterPath="$PROJECT_DIR$/bridge/src/index.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bridge/src/ws-server.js" beforeDir="false" afterPath="$PROJECT_DIR$/bridge/src/ws-server.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/data/repositories/acc_connection_provider.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/data/repositories/acc_connection_provider.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/data/repositories/live_race_provider.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/data/repositories/live_race_provider.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/data/services/acc_websocket_service.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/data/services/acc_websocket_service.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/features/race/live_race_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/features/race/live_race_screen.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/supabase/migrations/002_v2_schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/supabase/migrations/002_v2_schema.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/supabase/migrations/003_acc_telemetry.sql" beforeDir="false" afterPath="$PROJECT_DIR$/supabase/migrations/003_acc_telemetry.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/supabase/migrations/004_auth_profiles.sql" beforeDir="false" afterPath="$PROJECT_DIR$/supabase/migrations/004_auth_profiles.sql" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="MarkdownSettingsMigration">
+    <option name="stateVersion" value="1" />
+  </component>
+  <component name="ProjectId" id="3C4Ks4xzPQZTDp6aNCNfO1Mqyb0" />
+  <component name="ProjectReloadState">
+    <option name="STATE" value="1" />
+  </component>
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;WebServerToolWindowFactoryState&quot;: &quot;false&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/antoi/Development/claude-tryout/podium&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  }
+}</component>
+  <component name="RunManager">
+    <configuration name="main.dart" type="FlutterRunConfigurationType" factoryName="Flutter">
+      <option name="filePath" value="$PROJECT_DIR$/lib/main.dart" />
+      <method v="2" />
+    </configuration>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="56e56ca0-e506-481f-b654-2fd8416f2b8d" name="Changes" comment="" />
+      <created>1775639621291</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1775639621291</updated>
+      <workItem from="1775639637054" duration="2034000" />
+      <workItem from="1775717770070" duration="22000" />
+      <workItem from="1777468948104" duration="2427000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
