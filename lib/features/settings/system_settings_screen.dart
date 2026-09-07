@@ -40,8 +40,12 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     ref.read(accHostProvider.notifier).state = host;
     ref.read(accPortProvider.notifier).state = port;
 
+    // If the page is on https, the WebSocket must be wss to avoid
+    // mixed-content blocks. 8766 is the bridge's default WSS port.
+    final secure = Uri.base.scheme == 'https';
+
     final service = ref.read(accWebSocketServiceProvider);
-    service.connect(host, port);
+    service.connect(host, port, secure: secure);
   }
 
   void _disconnectFromAcc() {

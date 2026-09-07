@@ -7,3 +7,7 @@ export 'voice_orb.dart';
 export 'section_label.dart';
 export 'telemetry_chart.dart';
 export 'coaching_banner.dart';
+export 'live_race_banner.dart';
+export 'telemetry_gauges.dart';
+export 'voice_chat_button.dart';
+export 'voice_chat_banner.dart';

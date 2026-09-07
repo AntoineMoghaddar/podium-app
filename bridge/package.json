@@ -9,6 +9,17 @@
     "build": "npx pkg . --targets node18-win-x64 --output dist/Pod1umBridge.exe"
   },
   "dependencies": {
+    "koffi": "^2.10.0",
+    "selfsigned": "^2.4.1",
     "ws": "^8.16.0"
+  },
+  "pkg": {
+    "assets": [
+      "node_modules/koffi/build/**/*",
+      "node_modules/koffi/**/*.node"
+    ],
+    "targets": [
+      "node18-win-x64"
+    ]
   }
 }

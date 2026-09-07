@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/widgets/live_race_banner.dart';
 import 'theme/app_theme.dart';
 import 'router.dart';
 
@@ -15,6 +16,9 @@ class PodiumApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       routerConfig: router,
+      builder: (context, child) {
+        return LiveRaceBannerOverlay(child: child ?? const SizedBox.shrink());
+      },
     );
   }
 }

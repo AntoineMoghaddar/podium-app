@@ -69,7 +69,14 @@ class HomeScreen extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const VoiceOrb(size: 44),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    VoiceOrb(size: 44),
+                    SizedBox(width: 12),
+                    VoiceChatButton(size: 44),
+                  ],
+                ),
                 // Mail icon with badge
                 GestureDetector(
                   onTap: () => context.push('/mail'),

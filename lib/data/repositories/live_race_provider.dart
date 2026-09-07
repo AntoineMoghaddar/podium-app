@@ -136,6 +136,8 @@ class LiveRaceNotifier extends StateNotifier<LiveRaceState> {
         }
       case AccBroadcastingEvent():
         break;
+      case AccLiveTelemetry():
+        break; // handled by liveTelemetryProvider
     }
   }
 
@@ -200,6 +202,38 @@ class CompletedLapsNotifier extends StateNotifier<List<Lap>> {
 final completedLapsProvider =
     StateNotifierProvider<CompletedLapsNotifier, List<Lap>>((ref) {
   return CompletedLapsNotifier(ref);
+});
+
+// ─── Live Telemetry (gauges) ────────────────────────────────────
+// 30Hz throttle / brake / gear / RPM / speed / steering, fed from
+// the bridge's ACC Shared Memory reader. Null until first packet.
+
+class LiveTelemetryNotifier extends StateNotifier<AccLiveTelemetry?> {
+  final Ref ref;
+  StreamSubscription<AccEvent>? _subscription;
+
+  LiveTelemetryNotifier(this.ref) : super(null) {
+    _subscription = ref.read(accWebSocketServiceProvider).events.listen(_onEvent);
+  }
+
+  void _onEvent(AccEvent event) {
+    if (event is AccLiveTelemetry) {
+      state = event;
+    } else if (event is AccConnectionStatus && !event.connected) {
+      state = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+}
+
+final liveTelemetryProvider =
+    StateNotifierProvider<LiveTelemetryNotifier, AccLiveTelemetry?>((ref) {
+  return LiveTelemetryNotifier(ref);
 });
 
 // ─── Live Coaching Messages ─────────────────────────────────────

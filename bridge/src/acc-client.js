@@ -63,10 +63,13 @@ class BinaryReader {
   }
 
   readString() {
+    // ACC Broadcasting protocol strings: UInt16 byte-length, then UTF-8 bytes.
+    // (Earlier versions of this code mistakenly used UTF-16LE, which produced
+    // Chinese-looking text when ACC's ASCII error messages were misread.)
     const len = this.readUInt16();
     if (len === 0) return '';
-    const str = this.buf.toString('utf16le', this.pos, this.pos + len * 2);
-    this.pos += len * 2;
+    const str = this.buf.toString('utf8', this.pos, this.pos + len);
+    this.pos += len;
     return str;
   }
 
@@ -95,8 +98,8 @@ class BinaryReader {
     };
   }
 
-  hasMore() {
-    return this.pos < this.buf.length;
+  hasMore(bytesNeeded = 1) {
+    return this.pos + bytesNeeded <= this.buf.length;
   }
 }
 
@@ -119,9 +122,10 @@ class BinaryWriter {
   }
 
   writeString(str) {
-    const encoded = Buffer.from(str, 'utf16le');
+    // ACC Broadcasting protocol strings: UInt16 byte-length, then UTF-8 bytes.
+    const encoded = Buffer.from(str || '', 'utf8');
     const lenBuf = Buffer.alloc(2);
-    lenBuf.writeUInt16LE(str.length);
+    lenBuf.writeUInt16LE(encoded.length);
     this.parts.push(lenBuf);
     this.parts.push(encoded);
   }
@@ -132,6 +136,9 @@ class BinaryWriter {
 }
 
 // ─── ACC Client ─────────────────────────────────────────────────
+const REGISTER_RETRY_MS = 2000;
+const LIVENESS_TIMEOUT_MS = 5000;
+
 class AccClient extends EventEmitter {
   constructor(config) {
     super();
@@ -140,17 +147,26 @@ class AccClient extends EventEmitter {
     this.connected = false;
     this.connectionId = null;
     this.entryList = new Map();
-    this.reconnectTimer = null;
+    this.registerTimer = null;
+    this.livenessTimer = null;
+    this.lastMessageAt = 0;
   }
 
   connect() {
     this.socket = dgram.createSocket('udp4');
 
     this.socket.on('message', (msg) => {
+      this.lastMessageAt = Date.now();
       try {
         this._handleMessage(msg);
       } catch (e) {
-        // Skip malformed packets
+        // Rate-limit: log at most once per 5s so a noisy bad packet type
+        // doesn't flood the console.
+        const now = Date.now();
+        if (!this._lastParseErrorAt || now - this._lastParseErrorAt > 5000) {
+          this._lastParseErrorAt = now;
+          console.error(`[ACC] Failed to parse packet (${msg.length} bytes): ${e.message}`);
+        }
       }
     });
 
@@ -159,20 +175,52 @@ class AccClient extends EventEmitter {
     });
 
     this.socket.on('listening', () => {
+      const addr = this.socket.address();
+      console.log(`[ACC] UDP socket bound on ${addr.address}:${addr.port}`);
+      console.log(`[ACC] Sending registration to ${this.config.host}:${this.config.port}...`);
       this._register();
+      // Retry registration every 2s until we get a REGISTRATION_RESULT.
+      this.registerTimer = setInterval(() => {
+        if (!this.connected) this._register();
+      }, REGISTER_RETRY_MS);
     });
 
     this.socket.bind();
+
+    // Liveness: if we got registered but stop hearing from ACC for 5s,
+    // assume the game closed or session ended and re-register.
+    this.livenessTimer = setInterval(() => {
+      if (this.connected && this.lastMessageAt > 0 &&
+          Date.now() - this.lastMessageAt > LIVENESS_TIMEOUT_MS) {
+        console.log('[ACC] No data from ACC for >5s — assuming disconnected, will retry');
+        this.connected = false;
+        this.connectionId = null;
+        this.entryList.clear();
+        this.emit('connection_status', { connected: false, message: 'Lost contact with ACC' });
+        // Restart the registration retry loop (it was cleared on successful
+        // registration). It will keep firing until ACC responds again.
+        if (!this.registerTimer) {
+          this._register();
+          this.registerTimer = setInterval(() => {
+            if (!this.connected) this._register();
+          }, REGISTER_RETRY_MS);
+        }
+      }
+    }, 1000);
   }
 
   disconnect() {
-    if (this.reconnectTimer) {
-      clearInterval(this.reconnectTimer);
-      this.reconnectTimer = null;
+    if (this.registerTimer) {
+      clearInterval(this.registerTimer);
+      this.registerTimer = null;
+    }
+    if (this.livenessTimer) {
+      clearInterval(this.livenessTimer);
+      this.livenessTimer = null;
     }
     if (this.socket) {
       try {
-        this._sendUnregister();
+        if (this.connected) this._sendUnregister();
         this.socket.close();
       } catch (_) {}
       this.socket = null;
@@ -257,17 +305,26 @@ class AccClient extends EventEmitter {
 
     this.connected = success;
 
+    if (success) {
+      console.log(`[ACC] Registered with ACC (id=${this.connectionId}, readOnly=${readOnly})`);
+      // Stop retrying registration.
+      if (this.registerTimer) {
+        clearInterval(this.registerTimer);
+        this.registerTimer = null;
+      }
+      this._requestEntryList();
+      this._requestTrackData();
+    } else {
+      console.error(`[ACC] Registration REJECTED by ACC: ${errMsg || '(no reason given)'}`);
+      console.error('[ACC]   → Check broadcasting.json passwords match bridge config.json');
+    }
+
     this.emit('connection_status', {
       connected: success,
       connectionId: this.connectionId,
       readOnly,
       message: errMsg,
     });
-
-    if (success) {
-      this._requestEntryList();
-      this._requestTrackData();
-    }
   }
 
   _onRealtimeUpdate(r) {
@@ -287,21 +344,27 @@ class AccClient extends EventEmitter {
     let trackTemp = null;
     let bestSessionLap = null;
 
-    if (r.hasMore()) {
+    if (r.hasMore(4)) {
       timeOfDay = r.readFloat();
     }
-    if (r.hasMore()) {
+    if (r.hasMore(4)) {
       ambientTemp = r.readFloat();
     }
-    if (r.hasMore()) {
+    if (r.hasMore(4)) {
       trackTemp = r.readFloat();
     }
-    if (r.hasMore()) {
+    if (r.hasMore(12)) {
       // clouds, rainLevel, wetness (skip)
       r.readFloat(); r.readFloat(); r.readFloat();
     }
-    if (r.hasMore()) {
-      bestSessionLap = r.readLap();
+    // bestSessionLap is only present if there's at least the minimum lap header
+    // (4 lapTime + 2 carIdx + 2 driverIdx + 1 splitCount + 4 status flags = 13 bytes)
+    if (r.hasMore(13)) {
+      try {
+        bestSessionLap = r.readLap();
+      } catch (_) {
+        bestSessionLap = null;
+      }
     }
 
     this.emit('realtime_update', {
@@ -423,9 +486,10 @@ class AccClient extends EventEmitter {
     }
 
     // HUD pages (skip)
-    if (r.hasMore()) {
+    if (r.hasMore(1)) {
       const hudCount = r.readUInt8();
       for (let i = 0; i < hudCount; i++) {
+        if (!r.hasMore(2)) break;
         r.readString();
       }
     }

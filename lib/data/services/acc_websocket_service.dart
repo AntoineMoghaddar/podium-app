@@ -132,6 +132,38 @@ class AccBroadcastingEvent extends AccEvent {
   });
 }
 
+class AccLiveTelemetry extends AccEvent {
+  final double throttle;    // 0..1
+  final double brake;       // 0..1
+  final int gear;           // 0=R, 1=N, 2=1st...
+  final int rpms;
+  final int? maxRpms;
+  final double steerAngle;  // radians
+  final double speedKmh;
+  final double? fuel;
+  final double? maxFuel;
+
+  const AccLiveTelemetry({
+    required super.timestamp, super.source,
+    required this.throttle,
+    required this.brake,
+    required this.gear,
+    required this.rpms,
+    this.maxRpms,
+    required this.steerAngle,
+    required this.speedKmh,
+    this.fuel,
+    this.maxFuel,
+  });
+
+  /// Display-friendly gear label: R / N / 1 / 2 / ...
+  String get gearLabel {
+    if (gear == 0) return 'R';
+    if (gear == 1) return 'N';
+    return '${gear - 1}';
+  }
+}
+
 // ─── WebSocket Service ──────────────────────────────────────────
 
 class AccWebSocketService {
@@ -149,18 +181,29 @@ class AccWebSocketService {
   Stream<AccConnectionState> get stateStream => _stateController.stream;
   AccConnectionState get state => _state;
 
-  Future<void> connect(String host, int port) async {
+  bool _lastSecure = false;
+
+  Future<void> connect(String host, int port, {bool secure = false}) async {
     _lastHost = host;
     _lastPort = port;
+    _lastSecure = secure;
     _reconnectAttempts = 0;
-    await _doConnect(host, port);
+    await _doConnect(host, port, secure);
   }
 
-  Future<void> _doConnect(String host, int port) async {
+  Future<void> _doConnect(String host, int port, bool secure) async {
+    // Close any existing channel before opening a new one (prevents leak when
+    // splash auto-connect fires while a stale connection is still around).
+    try {
+      await _channel?.sink.close();
+    } catch (_) {}
+    _channel = null;
+
     _setState(AccConnectionState.connecting);
 
     try {
-      final uri = Uri.parse('ws://$host:$port');
+      final scheme = secure ? 'wss' : 'ws';
+      final uri = Uri.parse('$scheme://$host:$port');
       _channel = WebSocketChannel.connect(uri);
 
       // Wait for connection to be ready
@@ -211,7 +254,7 @@ class AccWebSocketService {
 
     _reconnectTimer = Timer(delay, () {
       if (_state != AccConnectionState.connected) {
-        _doConnect(_lastHost!, _lastPort!);
+        _doConnect(_lastHost!, _lastPort!, _lastSecure);
       }
     });
   }
@@ -309,6 +352,20 @@ class AccWebSocketService {
           eventType: d['type'] as String? ?? '',
           message: d['message'] as String?,
           carIndex: d['carIndex'] as int?,
+        );
+
+      case 'live_telemetry':
+        return AccLiveTelemetry(
+          timestamp: ts, source: source,
+          throttle: (d['throttle'] as num?)?.toDouble() ?? 0,
+          brake: (d['brake'] as num?)?.toDouble() ?? 0,
+          gear: d['gear'] as int? ?? 1,
+          rpms: d['rpms'] as int? ?? 0,
+          maxRpms: d['maxRpms'] as int?,
+          steerAngle: (d['steerAngle'] as num?)?.toDouble() ?? 0,
+          speedKmh: (d['speedKmh'] as num?)?.toDouble() ?? 0,
+          fuel: (d['fuel'] as num?)?.toDouble(),
+          maxFuel: (d['maxFuel'] as num?)?.toDouble(),
         );
 
       default:

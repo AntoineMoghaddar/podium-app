@@ -108,7 +108,11 @@ class _LiveRaceScreenState extends ConsumerState<LiveRaceScreen> {
                         icon: const Icon(Icons.arrow_back),
                         onPressed: () {
                           _demoTimer?.cancel();
-                          context.pop();
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go('/home');
+                          }
                         },
                       ),
                       Column(
@@ -142,7 +146,14 @@ class _LiveRaceScreenState extends ConsumerState<LiveRaceScreen> {
                             ),
                         ],
                       ),
-                      const VoiceOrb(size: 40),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          VoiceOrb(size: 40),
+                          SizedBox(width: 8),
+                          VoiceChatButton(size: 40),
+                        ],
+                      ),
                     ],
                   ),
                   const Spacer(flex: 2),
@@ -186,6 +197,12 @@ class _LiveRaceScreenState extends ConsumerState<LiveRaceScreen> {
                       ],
                     ],
                   ),
+                  const SizedBox(height: 16),
+                  // Live telemetry gauges (throttle / brake / gear / RPM).
+                  // Renders only when ACC shared memory is producing data.
+                  const TelemetryGauges(),
+                  const SizedBox(height: 8),
+                  const VoiceChatBanner(),
                   const Spacer(flex: 1),
                   // Stat cards
                   Row(
